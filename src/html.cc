@@ -32,7 +32,7 @@ struct Html::Impl
         switch (type_) {
             case Type::Many:
                 for (auto &child : children_) {
-                    child.impl_->dump(out);
+                    child.dump(out);
                 }
             break;
             case Type::Tag:
@@ -51,7 +51,7 @@ struct Html::Impl
                         if (!children_.empty()) {
                             out << '\n';
                             for (auto &child : children_) {
-                                child.impl_->dump(out);
+                                child.dump(out);
                             }
                         }
                         out << "</" << str_ << ">\n";
@@ -79,7 +79,7 @@ struct Html::Impl
 
     std::string str_;
     std::vector<std::pair<std::string, std::string>> attribs_;
-    std::vector<Html> children_;
+    std::vector<Html::Impl> children_;
 };
 
 Html::Html()
@@ -138,7 +138,7 @@ void Html::addAttr(std::string name, std::string value)
 
 void Html::addChild(Html child)
 {
-    impl_->children_.emplace_back(std::move(child));
+    impl_->children_.push_back(std::move(*child.impl_));
 }
 
 void Html::selfClose()
