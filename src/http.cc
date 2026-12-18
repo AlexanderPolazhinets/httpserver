@@ -1,5 +1,6 @@
 #include "http.hh"
 #include "utils.hh"
+#include <span>
 #include <algorithm>
 #include <cctype>
 #include <unistd.h>
@@ -45,7 +46,7 @@ namespace
   }
 
   template<class Fn1, class Fn2>
-  void processHeadBuf(std::vector<char> &buf, Fn1 &&onFirstLine, Fn2 &&onHeaderLine)
+  void processHeadBuf(std::span<char> buf, Fn1 &&onFirstLine, Fn2 &&onHeaderLine)
   {
     auto head = std::string_view(buf.data(), buf.size());
 
@@ -54,7 +55,7 @@ namespace
     begLinePos = 0;
     endLinePos = head.find("\r\n");
 
-    onFirstLine(begLinePos, endLinePos);
+    onFirstLine(buf.subspan(begLinePos, endLinePos - begLinePos));
 
     while(true)
     {
@@ -64,13 +65,13 @@ namespace
       if(endLinePos == std::string_view::npos || endLinePos == begLinePos)
         break;
 
-      onHeaderLine(begLinePos, endLinePos);
+      onHeaderLine(buf.subspan(begLinePos, endLinePos - begLinePos));
     }
   }
 
-  std::pair<Method, std::string_view> processRequestLine(std::vector<char> &buf, size_t from, size_t to)
+  std::pair<Method, std::string_view> processRequestLine(std::span<char> src)
   {
-    auto line = std::string_view(&buf[from], to - from);
+    auto line = std::string_view(src.data(), src.size());
 
     auto endMethodPos = line.find(' ');
     auto begUriPos = endMethodPos + 1;
@@ -80,9 +81,9 @@ namespace
             line.substr(begUriPos, endUriPos - begUriPos)};
   }
 
-  int processResponseLine(std::vector<char> &buf, size_t from, size_t to)
+  int processResponseLine(std::span<char> src)
   {
-    auto line = std::string_view(&buf[from], to - from);
+    auto line = std::string_view(src.data(), src.size());
 
     auto endHttpPos = line.find(' ');
     auto begCodePos = endHttpPos + 1;
@@ -91,16 +92,16 @@ namespace
     return str2num<int>(line.substr(begCodePos, endCodePos - begCodePos));
   }
   
-  std::pair<std::string_view, std::string_view> processHeaderLine(std::vector<char> &buf, size_t from, size_t to)
+  std::pair<std::string_view, std::string_view> processHeaderLine(std::span<char> src)
   {
-    auto line = std::string_view(&buf[from], to - from);
+    auto line = std::string_view(src.data(), src.size());
   
     auto endNamePos = line.find_first_of(" \t\r\n:");
     auto colPos = line.find(':', endNamePos);
     auto valPos = line.find_first_not_of(" \t\r\n", colPos + 1);
 
-    for(auto i = from; i < from + endNamePos; ++i)
-      buf[i] = tolower(buf[i]);
+    for(auto i = 0; i < endNamePos; ++i)
+      src[i] = tolower(src[i]);
 
     return {line.substr(0, endNamePos),
             line.substr(valPos)};
@@ -256,11 +257,11 @@ void Request::receive(int fd)
   readHeadBuf(fd);
 
   processHeadBuf(headBuf_,
-    [&](size_t from, size_t to){
-      std::tie(method_, uri_) = processRequestLine(headBuf_, from, to);
+    [&](std::span<char> firstLine){
+      std::tie(method_, uri_) = processRequestLine(firstLine);
     },
-    [&](size_t from, size_t to){
-      headers_.push_back(processHeaderLine(headBuf_, from, to));
+    [&](std::span<char> headerLine){
+      headers_.push_back(processHeaderLine(headerLine));
     });
 
   readBodyBuf(fd);
@@ -333,11 +334,11 @@ void Response::receive(int fd)
   readHeadBuf(fd);
 
   processHeadBuf(headBuf_,
-    [&](size_t from, size_t to){
-      code_ = processResponseLine(headBuf_, from, to);
+    [&](std::span<char> firstLine){
+      code_ = processResponseLine(firstLine);
     },
-    [&](size_t from, size_t to){
-      headers_.push_back(processHeaderLine(headBuf_, from, to));
+    [&](std::span<char> headerLine){
+      headers_.push_back(processHeaderLine(headerLine));
     });
 
   readBodyBuf(fd);
