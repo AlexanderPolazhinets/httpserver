@@ -1,5 +1,6 @@
 #include "http.hh"
 #include "utils.hh"
+#include "common/count_reserve_append.hh"
 #include <span>
 #include <algorithm>
 #include <cctype>
@@ -110,12 +111,6 @@ namespace
     {
         return std::string_view(&newBuf[std::distance(oldBuf.data(), oldStrView.data())], oldStrView.size());
     }
-
-    std::vector<char> &operator+=(std::vector<char> &vec, std::string_view str)
-    {
-        vec.insert(vec.end(), str.begin(), str.end());
-        return vec;
-    }
 }
 
 void PayloadBase::copyFrom(const PayloadBase &r)
@@ -141,10 +136,9 @@ std::optional<std::string_view> PayloadBase::findHeader(std::string_view name) c
 
 void PayloadBase::addHeader(std::string_view name, std::string_view value)
 {
-    headBuf_ += name;
-    headBuf_ += ": ";
-    headBuf_ += value;
-    headBuf_ += "\r\n";
+    countReserveAppend(headBuf_, [&](auto &&out){
+        out << name << ": " << value << "\r\n";
+    });
 }
 
 void PayloadBase::setBody(std::vector<char> body)
@@ -232,10 +226,9 @@ void Request::setMethodUri(Method method, std::string_view uri)
 {
     auto methodStr = methodEnum2str(method);
 
-    headBuf_ += methodStr;
-    headBuf_ += " ";
-    headBuf_ += uri;
-    headBuf_ += " HTTP/1.1\r\n";
+    countReserveAppend(headBuf_, [&](auto &&out){
+        out << methodStr << ' ' << uri << " HTTP/1.1\r\n";
+    });
 
     uri_ = dumpHead().substr(methodStr.size() + 1, uri.size());
 }
@@ -309,11 +302,12 @@ void Response::setCode(int code)
 {
     code_ = code;
 
-    headBuf_ += "HTTP/1.1 ";
-    headBuf_ += std::to_string(code);
-    headBuf_ += " ";
-    headBuf_ += statusCode2reasonPhrase(code);
-    headBuf_ += "\r\n";
+    auto codeStr = std::to_string(code);
+    auto reasonPhrase = statusCode2reasonPhrase(code);
+
+    countReserveAppend(headBuf_, [&](auto &&out){
+        out << "HTTP/1.1 " << codeStr << ' ' << reasonPhrase << "\r\n";
+    });
 }
 
 void Response::receive(int fd)
