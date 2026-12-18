@@ -40,6 +40,17 @@ namespace
             }
         }
     }
+
+    template<class Out>
+    void dumpAttr(Out &&out, std::string_view name, std::string_view value)
+    {
+        out << ' ' << name;
+        if (!value.empty()) {
+            out << "=\"";
+            escapeStr(out, value);
+            out << '\"';
+        }
+    }
 }
 
 struct Html::Impl
@@ -55,15 +66,7 @@ struct Html::Impl
                 out << children_;
             break;
             case Type::Tag:
-                out << '<' << str_;
-                for (auto &[name, value] : attribs_) {
-                    out << ' ' << name;
-                    if (!value.empty()) {
-                        out << "=\"";
-                        escapeStr(out, value);
-                        out << '\"';
-                    }
-                }
+                out << '<' << str_ << attrs_;
                 switch (tagType_) {
                     case TagType::Pair:
                         out << '>';
@@ -90,6 +93,16 @@ struct Html::Impl
         }
     }
 
+    void addAttr(std::string_view name, std::string_view value)
+    {
+        CharCounter counter = {.n = 0};
+        dumpAttr(counter, name, value);
+        attrs_.reserve(attrs_.size() + counter.n);
+
+        StrAppender appender = {.dst = attrs_};
+        dumpAttr(appender, name, value);
+    }
+
     void addChild(const Impl &child)
     {
         CharCounter counter = {.n = 0};
@@ -104,7 +117,7 @@ struct Html::Impl
     TagType tagType_ = TagType::Pair;
 
     std::string str_;
-    std::vector<std::pair<std::string, std::string>> attribs_;
+    std::string attrs_;
     std::string children_;
 };
 
@@ -157,9 +170,9 @@ void Html::setName(std::string name)
     impl_->str_ = std::move(name);
 }
 
-void Html::addAttr(std::string name, std::string value)
+void Html::addAttr(std::string_view name, std::string_view value)
 {
-    impl_->attribs_.emplace_back(std::move(name), std::move(value));
+    impl_->addAttr(name, value);
 }
 
 void Html::addChild(const Html &child)

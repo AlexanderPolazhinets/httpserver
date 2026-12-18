@@ -21,7 +21,7 @@ public:
     void setRawHtml(std::string raw);
     void setText(std::string text);
     void setName(std::string name);
-    void addAttr(std::string name, std::string value);
+    void addAttr(std::string_view name, std::string_view value);
     void addChild(const Html &child);
 
     void apply(const std::function<void(Html&)> &fn) {
@@ -58,7 +58,7 @@ public:
     CHAIN_METHOD_FOR_TYPE_AUTO(operator<<, applyIf, ApplyIf);
 
     struct Attr { std::string name, value; };
-    void addAttr(Attr attr) { addAttr(std::move(attr.name), std::move(attr.value)); }
+    void addAttr(Attr attr) { addAttr(attr.name, attr.value); }
     CHAIN_METHOD_FOR_TYPE_AUTO(operator<<, addAttr, Attr);
 
     struct RawHtml { std::string raw; };
