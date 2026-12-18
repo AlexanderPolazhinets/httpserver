@@ -227,7 +227,7 @@ void Request::setMethodUri(Method method, std::string_view uri)
     auto methodStr = methodEnum2str(method);
 
     countReserveAppend(headBuf_, [&](auto &&out){
-        out << methodStr << ' ' << uri << " HTTP/1.1\r\n";
+        out << methodStr << ' ' << uri << " HTTP/1.0\r\n";
     });
 
     uri_ = dumpHead().substr(methodStr.size() + 1, uri.size());
@@ -306,7 +306,7 @@ void Response::setCode(int code)
     auto reasonPhrase = statusCode2reasonPhrase(code);
 
     countReserveAppend(headBuf_, [&](auto &&out){
-        out << "HTTP/1.1 " << codeStr << ' ' << reasonPhrase << "\r\n";
+        out << "HTTP/1.0 " << codeStr << ' ' << reasonPhrase << "\r\n";
     });
 }
 
