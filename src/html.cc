@@ -5,19 +5,8 @@
 
 namespace
 {
-    std::string &operator<<(std::string &out, std::string_view str)
-    {
-        out += str;
-        return out;
-    }
-
-    std::string &operator<<(std::string &out, char ch)
-    {
-        out += ch;
-        return out;
-    }
-
-    void escapeStr(std::string &out, std::string_view str)
+    template<class Out>
+    void escapeStr(Out &out, std::string_view str)
     {
         for (auto ch : str) {
             switch (ch) {
@@ -37,7 +26,8 @@ struct Html::Impl
     enum class Type { Many, Tag, Text, Raw };
     enum class TagType { Pair, SelfClose, NoClose };
 
-    void dump(std::string &out)
+    template<class Out>
+    void dump(Out &out)
     {
         switch (type_) {
             case Type::Many:
@@ -163,9 +153,39 @@ void Html::noClose()
 
 std::string Html::dump()
 {
+    struct Counter {
+        size_t n;
+        Counter &operator<<(std::string_view s) {
+            n += s.size();
+            return *this;
+        }
+        Counter &operator<<(char c) {
+            n += 1;
+            return *this;
+        }
+    };
+    struct Appender {
+        std::string &dst;
+        Appender &operator<<(std::string_view s) {
+            dst += s;
+            return *this;
+        }
+        Appender &operator<<(char c) {
+            dst += c;
+            return *this;
+        }
+    };
+
+    Counter counter = {.n = 0};
+    counter << "<!DOCTYPE html>\n";
+    impl_->dump(counter);
+
     std::string res;
-    res << "<!DOCTYPE html>\n";
-    impl_->dump(res);
+    res.reserve(counter.n);
+
+    Appender appender = {.dst = res};
+    appender << "<!DOCTYPE html>\n";
+    impl_->dump(appender);
 
     return res;
 }
