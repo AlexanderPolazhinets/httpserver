@@ -3,9 +3,6 @@
 #include <string>
 #include <map>
 #include <mutex>
-#include <stdexcept>
-#include <cstring>
-#include <errno.h>
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/socket.h>

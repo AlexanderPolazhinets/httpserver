@@ -1,7 +1,4 @@
 #include "html.hh"
-#include <iterator>
-#include <sstream>
-#include <iostream>
 
 namespace
 {
