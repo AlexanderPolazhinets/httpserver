@@ -2,30 +2,6 @@
 
 namespace
 {
-    struct CharCounter {
-        size_t n;
-        CharCounter &operator<<(std::string_view s) {
-            n += s.size();
-            return *this;
-        }
-        CharCounter &operator<<(char c) {
-            n += 1;
-            return *this;
-        }
-    };
-
-    struct StrAppender {
-        std::string &dst;
-        StrAppender &operator<<(std::string_view s) {
-            dst += s;
-            return *this;
-        }
-        StrAppender &operator<<(char c) {
-            dst += c;
-            return *this;
-        }
-    };
-
     template<class Out>
     void escapeStr(Out &&out, std::string_view str)
     {
@@ -41,15 +17,39 @@ namespace
         }
     }
 
-    template<class Out>
-    void dumpAttr(Out &&out, std::string_view name, std::string_view value)
+    template<class OutputFn>
+    void countReserveAppend(std::string &dst, OutputFn &&outputFn)
     {
-        out << ' ' << name;
-        if (!value.empty()) {
-            out << "=\"";
-            escapeStr(out, value);
-            out << '\"';
-        }
+        struct Counter {
+            size_t n;
+            Counter &operator<<(std::string_view s) {
+                n += s.size();
+                return *this;
+            }
+            Counter &operator<<(char c) {
+                n += 1;
+                return *this;
+            }
+        };
+    
+        struct Appender {
+            std::string &dst;
+            Appender &operator<<(std::string_view s) {
+                dst += s;
+                return *this;
+            }
+            Appender &operator<<(char c) {
+                dst += c;
+                return *this;
+            }
+        };
+    
+        auto counter = Counter{.n = 0};
+        outputFn(counter);
+        dst.reserve(dst.size() + counter.n);
+
+        auto appender = Appender{.dst = dst};
+        outputFn(appender);
     }
 }
 
@@ -95,22 +95,21 @@ struct Html::Impl
 
     void addAttr(std::string_view name, std::string_view value)
     {
-        CharCounter counter = {.n = 0};
-        dumpAttr(counter, name, value);
-        attrs_.reserve(attrs_.size() + counter.n);
-
-        StrAppender appender = {.dst = attrs_};
-        dumpAttr(appender, name, value);
+        countReserveAppend(attrs_, [&](auto &&out){
+            out << ' ' << name;
+            if (!value.empty()) {
+                out << "=\"";
+                escapeStr(out, value);
+                out << '\"';
+            }
+        });
     }
 
     void addChild(const Impl &child)
     {
-        CharCounter counter = {.n = 0};
-        child.dump(counter);
-        children_.reserve(children_.size() + counter.n);
-
-        StrAppender appender = {.dst = children_};
-        child.dump(appender);
+        countReserveAppend(children_, [&](auto &&out){
+            child.dump(out);
+        });
     }
 
     Type type_ = Type::Many;
@@ -192,16 +191,12 @@ void Html::noClose()
 
 std::string Html::dump() const
 {
-    CharCounter counter = {.n = 0};
-    counter << "<!DOCTYPE html>\n";
-    impl_->dump(counter);
-
     std::string res;
-    res.reserve(counter.n);
 
-    StrAppender appender = {.dst = res};
-    appender << "<!DOCTYPE html>\n";
-    impl_->dump(appender);
+    countReserveAppend(res, [&](auto &&out){
+        out << "<!DOCTYPE html>\n";
+        impl_->dump(out);
+    });
 
     return res;
 }
