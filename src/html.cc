@@ -1,4 +1,5 @@
 #include "html.hh"
+#include "common/count_reserve_append.hh"
 
 namespace
 {
@@ -15,41 +16,6 @@ namespace
                 default:   out << ch; break;
             }
         }
-    }
-
-    template<class OutputFn>
-    void countReserveAppend(std::string &dst, OutputFn &&outputFn)
-    {
-        struct Counter {
-            size_t n;
-            Counter &operator<<(std::string_view s) {
-                n += s.size();
-                return *this;
-            }
-            Counter &operator<<(char c) {
-                n += 1;
-                return *this;
-            }
-        };
-    
-        struct Appender {
-            std::string &dst;
-            Appender &operator<<(std::string_view s) {
-                dst += s;
-                return *this;
-            }
-            Appender &operator<<(char c) {
-                dst += c;
-                return *this;
-            }
-        };
-    
-        auto counter = Counter{.n = 0};
-        outputFn(counter);
-        dst.reserve(dst.size() + counter.n);
-
-        auto appender = Appender{.dst = dst};
-        outputFn(appender);
     }
 }
 
