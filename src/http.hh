@@ -8,138 +8,139 @@
 
 namespace Http
 {
-  enum class Method {
-    Options, Get, Head, Post, Put, Delete, Trace, Connect
-  };
-
-  class PayloadBase
-  {
-  public:
-    PayloadBase() = default;
-    PayloadBase(PayloadBase &&) = default;
-    PayloadBase(const PayloadBase &r) {
-      copyFrom(r);
-    }
-
-    PayloadBase &operator=(PayloadBase &&) = default;
-    PayloadBase &operator=(const PayloadBase &r) {
-      copyFrom(r);
-      return *this;
+    enum class Method {
+        Options, Get, Head, Post, Put, Delete, Trace, Connect
     };
 
-    const std::vector<std::pair<std::string_view, std::string_view>> &headers() const {
-      return headers_;
-    }
-    const std::vector<char> &bodyBuf() const {
-      return bodyBuf_;
-    }
-    const std::string &bodyStr() const {
-      return bodyStr_;
-    }
+    class PayloadBase
+    {
+    public:
+        PayloadBase() = default;
+        PayloadBase(PayloadBase &&) = default;
+        PayloadBase(const PayloadBase &r) {
+            copyFrom(r);
+        }
 
-    std::string_view dumpHead() const {
-      return std::string_view(headBuf_.data(), headBuf_.size());
-    }
-    std::string_view dumpBody() const {
-      if(isBodyStr_)
-        return bodyStr_;
-      else
-        return std::string_view(bodyBuf_.data(), bodyBuf_.size());
-    }
+        PayloadBase &operator=(PayloadBase &&) = default;
+        PayloadBase &operator=(const PayloadBase &r) {
+            copyFrom(r);
+            return *this;
+        };
 
-    std::optional<std::string_view> findHeader(std::string_view name) const;
+        const std::vector<std::pair<std::string_view, std::string_view>> &headers() const {
+            return headers_;
+        }
+        const std::vector<char> &bodyBuf() const {
+            return bodyBuf_;
+        }
+        const std::string &bodyStr() const {
+            return bodyStr_;
+        }
 
-    void addHeader(std::string_view name, std::string_view value);
+        std::string_view dumpHead() const {
+            return std::string_view(headBuf_.data(), headBuf_.size());
+        }
+        std::string_view dumpBody() const {
+            if (isBodyStr_) {
+                return bodyStr_;
+            } else {
+                return std::string_view(bodyBuf_.data(), bodyBuf_.size());
+            }
+        }
 
-    void setBody(std::string body);
-    void setBody(std::vector<char> body);
+        std::optional<std::string_view> findHeader(std::string_view name) const;
 
-    void send(int fd);
+        void addHeader(std::string_view name, std::string_view value);
 
-  protected:
-    void readHeadBuf(int fd);
-    void readBodyBuf(int fd);
+        void setBody(std::string body);
+        void setBody(std::vector<char> body);
 
-  private:
-    void copyFrom(const PayloadBase &);
+        void send(int fd);
 
-  protected:
-    std::vector<char> headBuf_;
-    std::vector<char> bodyBuf_;
-    std::string bodyStr_;
+    protected:
+        void readHeadBuf(int fd);
+        void readBodyBuf(int fd);
 
-    std::vector<std::pair<std::string_view, std::string_view>> headers_;
-    bool isBodyStr_ = false;
-  };
+    private:
+        void copyFrom(const PayloadBase &);
 
-  template<class Type>
-  class Payload : public PayloadBase
-  {
-  public:
-    CHAIN_METHOD(Type, wHeader, addHeader);
-    CHAIN_METHOD(Type, wBody, setBody);
-  };
+    protected:
+        std::vector<char> headBuf_;
+        std::vector<char> bodyBuf_;
+        std::string bodyStr_;
 
-  class Request : public Payload<Request>
-  {
-  public:
-    Request() = default;
-    Request(Request &&) = default;
-    Request(Method method, std::string_view uri) {
-      setMethodUri(method, uri);
-    }
-    Request(const Request &r) : Payload(r) {
-      copyFrom(r);
-    }
-
-    Request &operator=(Request &&) = default;
-    Request &operator=(const Request &r) {
-      Payload::operator=(r);
-      copyFrom(r);
-      return *this;
-    }
-
-    Method method() const {
-      return method_;
+        std::vector<std::pair<std::string_view, std::string_view>> headers_;
+        bool isBodyStr_ = false;
     };
-    std::string_view uri() const {
-      return uri_;
-    }
 
-    void setMethodUri(Method method, std::string_view uri);
+    template<class Type>
+    class Payload : public PayloadBase
+    {
+    public:
+        CHAIN_METHOD(Type, wHeader, addHeader);
+        CHAIN_METHOD(Type, wBody, setBody);
+    };
 
-    CHAIN_METHOD_AUTO(wMethodUri, setMethodUri);
+    class Request : public Payload<Request>
+    {
+    public:
+        Request() = default;
+        Request(Request &&) = default;
+        Request(Method method, std::string_view uri) {
+            setMethodUri(method, uri);
+        }
+        Request(const Request &r) : Payload(r) {
+            copyFrom(r);
+        }
 
-    void receive(int fd);
+        Request &operator=(Request &&) = default;
+        Request &operator=(const Request &r) {
+            Payload::operator=(r);
+            copyFrom(r);
+            return *this;
+        }
 
-  private:
-    void copyFrom(const Request &);
+        Method method() const {
+            return method_;
+        };
+        std::string_view uri() const {
+            return uri_;
+        }
 
-  private:
-    Method method_;
-    std::string_view uri_;
-  };
+        void setMethodUri(Method method, std::string_view uri);
 
-  class Response : public Payload<Response>
-  {
-  public:
-    Response() = default;
-    Response(int code) {
-      setCode(code);
-    }
+        CHAIN_METHOD_AUTO(wMethodUri, setMethodUri);
 
-    int code() const {
-      return code_;
-    }
+        void receive(int fd);
 
-    void setCode(int code);
+    private:
+        void copyFrom(const Request &);
 
-    CHAIN_METHOD_AUTO(wCode, setCode);
+    private:
+        Method method_;
+        std::string_view uri_;
+    };
 
-    void receive(int fd);
+    class Response : public Payload<Response>
+    {
+    public:
+        Response() = default;
+        Response(int code) {
+            setCode(code);
+        }
 
-  private:
-    int code_;  
-  };
+        int code() const {
+            return code_;
+        }
+
+        void setCode(int code);
+
+        CHAIN_METHOD_AUTO(wCode, setCode);
+
+        void receive(int fd);
+
+    private:
+        int code_;    
+    };
 }
 
