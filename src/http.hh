@@ -55,8 +55,6 @@ namespace Http
     void setBody(std::vector<char> body);
 
     void send(int fd);
-    void send(int fd, std::string_view body);
-    void send(int fd, const void *bodyData, size_t bodySize);
 
   protected:
     void readHeadBuf(int fd);

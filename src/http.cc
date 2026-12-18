@@ -166,22 +166,12 @@ void PayloadBase::setBody(std::string body)
 
 void PayloadBase::send(int fd)
 {
-  if(isBodyStr_)
-    send(fd, bodyStr_.data(), bodyStr_.size());
-  else
-    send(fd, bodyBuf_.data(), bodyBuf_.size());
-}
-
-void PayloadBase::send(int fd, std::string_view body)
-{
-  send(fd, body.data(), body.size());
-}
-
-void PayloadBase::send(int fd, const void *bodyData, size_t bodySize)
-{
   write(fd, headBuf_.data(), headBuf_.size());
   write(fd, "\r\n", 2);
-  write(fd, bodyData, bodySize);
+  if(isBodyStr_)
+    write(fd, bodyStr_.data(), bodyStr_.size());
+  else
+    write(fd, bodyBuf_.data(), bodyBuf_.size());
 }
 
 void PayloadBase::readHeadBuf(int fd)
