@@ -2,8 +2,32 @@
 
 namespace
 {
+    struct CharCounter {
+        size_t n;
+        CharCounter &operator<<(std::string_view s) {
+            n += s.size();
+            return *this;
+        }
+        CharCounter &operator<<(char c) {
+            n += 1;
+            return *this;
+        }
+    };
+
+    struct StrAppender {
+        std::string &dst;
+        StrAppender &operator<<(std::string_view s) {
+            dst += s;
+            return *this;
+        }
+        StrAppender &operator<<(char c) {
+            dst += c;
+            return *this;
+        }
+    };
+
     template<class Out>
-    void escapeStr(Out &out, std::string_view str)
+    void escapeStr(Out &&out, std::string_view str)
     {
         for (auto ch : str) {
             switch (ch) {
@@ -24,13 +48,11 @@ struct Html::Impl
     enum class TagType { Pair, SelfClose, NoClose };
 
     template<class Out>
-    void dump(Out &out)
+    void dump(Out &&out) const
     {
         switch (type_) {
             case Type::Many:
-                for (auto &child : children_) {
-                    child.dump(out);
-                }
+                out << children_;
             break;
             case Type::Tag:
                 out << '<' << str_;
@@ -46,10 +68,7 @@ struct Html::Impl
                     case TagType::Pair:
                         out << '>';
                         if (!children_.empty()) {
-                            out << '\n';
-                            for (auto &child : children_) {
-                                child.dump(out);
-                            }
+                            out << '\n' << children_;
                         }
                         out << "</" << str_ << ">\n";
                     break;
@@ -71,12 +90,22 @@ struct Html::Impl
         }
     }
 
+    void addChild(const Impl &child)
+    {
+        CharCounter counter = {.n = 0};
+        child.dump(counter);
+        children_.reserve(children_.size() + counter.n);
+
+        StrAppender appender = {.dst = children_};
+        child.dump(appender);
+    }
+
     Type type_ = Type::Many;
     TagType tagType_ = TagType::Pair;
 
     std::string str_;
     std::vector<std::pair<std::string, std::string>> attribs_;
-    std::vector<Html::Impl> children_;
+    std::string children_;
 };
 
 Html::Html()
@@ -133,9 +162,9 @@ void Html::addAttr(std::string name, std::string value)
     impl_->attribs_.emplace_back(std::move(name), std::move(value));
 }
 
-void Html::addChild(Html child)
+void Html::addChild(const Html &child)
 {
-    impl_->children_.push_back(std::move(*child.impl_));
+    impl_->addChild(*child.impl_);
 }
 
 void Html::selfClose()
@@ -148,39 +177,16 @@ void Html::noClose()
     impl_->tagType_ = Impl::TagType::NoClose;
 }
 
-std::string Html::dump()
+std::string Html::dump() const
 {
-    struct Counter {
-        size_t n;
-        Counter &operator<<(std::string_view s) {
-            n += s.size();
-            return *this;
-        }
-        Counter &operator<<(char c) {
-            n += 1;
-            return *this;
-        }
-    };
-    struct Appender {
-        std::string &dst;
-        Appender &operator<<(std::string_view s) {
-            dst += s;
-            return *this;
-        }
-        Appender &operator<<(char c) {
-            dst += c;
-            return *this;
-        }
-    };
-
-    Counter counter = {.n = 0};
+    CharCounter counter = {.n = 0};
     counter << "<!DOCTYPE html>\n";
     impl_->dump(counter);
 
     std::string res;
     res.reserve(counter.n);
 
-    Appender appender = {.dst = res};
+    StrAppender appender = {.dst = res};
     appender << "<!DOCTYPE html>\n";
     impl_->dump(appender);
 

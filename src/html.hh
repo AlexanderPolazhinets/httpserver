@@ -22,7 +22,7 @@ public:
     void setText(std::string text);
     void setName(std::string name);
     void addAttr(std::string name, std::string value);
-    void addChild(Html child);
+    void addChild(const Html &child);
 
     void apply(const std::function<void(Html&)> &fn) {
         fn(*this);
@@ -37,7 +37,7 @@ public:
     void noClose();
     void nop() {};
 
-    std::string dump();
+    std::string dump() const;
 
     CHAIN_METHOD_AUTO(wRaw, setRawHtml);
     CHAIN_METHOD_AUTO(wText, setText);
