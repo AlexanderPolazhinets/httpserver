@@ -171,15 +171,51 @@ struct ImgBrd::Impl
     int port_ = 80;
     std::atomic<unsigned> numPosts_;
 
+    void init(const Args &args);
+    void exec();
+
+    using Handler = Http::Response (Impl::*)(const Http::Request &, std::string_view);
+    void setHandler(Http::Method method, std::string uri, Handler handler);
+
     Http::Response handleGetMain(const Http::Request &req, std::string_view subURI);
     Http::Response handleGetPage(const Http::Request &req, std::string_view subURI);
     Http::Response handleGetPost(const Http::Request &req, std::string_view subURI);
     Http::Response handleGetPic(const Http::Request &req, std::string_view subURI);
     Http::Response handlePostPost(const Http::Request &req, std::string_view subURI);
-
-    using Handler = Http::Response (Impl::*)(const Http::Request &, std::string_view);
-    void setHandler(Http::Method method, std::string uri, Handler handler);
 };
+
+void ImgBrd::Impl::init(const Args &args)
+{
+    port_ = args.getIntO("port").value_or(80);
+
+    numPosts_ = std::count_if(fs::directory_iterator("posts"),
+                              fs::directory_iterator(),
+                              [](auto &ent){return ent.is_regular_file();});
+
+    {
+        using M = Http::Method;
+        setHandler(M::Get,  "/",      &Impl::handleGetMain);
+        setHandler(M::Get,  "/page/", &Impl::handleGetPage);
+        setHandler(M::Get,  "/post/", &Impl::handleGetPost);
+        setHandler(M::Get,  "/pics/", &Impl::handleGetPic);
+        setHandler(M::Post, "/post",  &Impl::handlePostPost);
+    }
+
+    ServerLoop::initSignalHandling();
+}
+
+void ImgBrd::Impl::exec()
+{
+    serverLoop_.exec(port_, 4);
+}
+
+void ImgBrd::Impl::setHandler(Http::Method method, std::string uri, Handler handler)
+{
+    auto lenBaseURI = uri.size();
+    serverLoop_.setHandler(method, std::move(uri),
+        [this, handler, lenBaseURI](const auto &req) {
+            return ((*this).*handler)(req, req.uri().substr(lenBaseURI)); });
+}
 
 Http::Response ImgBrd::Impl::handleGetMain(const Http::Request &req, std::string_view subURI)
 {
@@ -267,14 +303,6 @@ Http::Response ImgBrd::Impl::handlePostPost(const Http::Request &req, std::strin
     return makeRedirect(lastPageUri + "/#post" + filename);
 }
 
-void ImgBrd::Impl::setHandler(Http::Method method, std::string uri, Handler handler)
-{
-    auto lenBaseURI = uri.size();
-    serverLoop_.setHandler(method, std::move(uri),
-        [this, handler, lenBaseURI](const auto &req) {
-            return ((*this).*handler)(req, req.uri().substr(lenBaseURI)); });
-}
-
 ImgBrd::ImgBrd()
 {
 }
@@ -286,26 +314,10 @@ ImgBrd::~ImgBrd()
 void ImgBrd::init(const Args &args)
 {
     impl_.reset(new Impl);
-
-    impl_->port_ = args.getIntO("port").value_or(80);
-
-    impl_->numPosts_ = std::count_if(fs::directory_iterator("posts"),
-                                     fs::directory_iterator(),
-                                     [](auto &ent){return ent.is_regular_file();});
-
-    {
-        using M = Http::Method;
-        impl_->setHandler(M::Get,  "/",      &Impl::handleGetMain);
-        impl_->setHandler(M::Get,  "/page/", &Impl::handleGetPage);
-        impl_->setHandler(M::Get,  "/post/", &Impl::handleGetPost);
-        impl_->setHandler(M::Get,  "/pics/", &Impl::handleGetPic);
-        impl_->setHandler(M::Post, "/post",  &Impl::handlePostPost);
-    }
-
-    ServerLoop::initSignalHandling();
+    impl_->init(args);
 }
 
 void ImgBrd::exec()
 {
-    impl_->serverLoop_.exec(impl_->port_, 4);
+    impl_->exec();
 }
