@@ -7,14 +7,14 @@ class Args;
 class ImgBrd
 {
 public:
-  ImgBrd();
-  ~ImgBrd();
+    ImgBrd();
+    ~ImgBrd();
 
-  void init(const Args &args);
-  void exec();
+    void init(const Args &args);
+    void exec();
 
 private:
-  struct Impl;
-  std::unique_ptr<Impl> impl_;
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
 };
 
