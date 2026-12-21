@@ -2,6 +2,7 @@
 #include "serverloop.hh"
 #include "html.hh"
 #include "htmlutils.hh"
+#include "pageutils.hh"
 #include "utils.hh"
 #include "common/args.hh"
 
@@ -52,20 +53,6 @@ namespace
                 << hText(buf)
                 << hIf(tooBig, [&](auto &h) {
                     h << (hTag("a").wAttr("href", "/post/" + filename) << hText("MORE")); }));
-    }
-
-    Html makePage(Html body)
-    {
-        return
-            hTag("html")
-            .wAttr("lang", "en")
-            << (hTag("head")
-                << hTag("meta")
-                    .wAttr("charset", "utf-8")
-                << (hTag("title")
-                    << hText("Двач 0.1")))
-            << (hTag("body")
-                << body.move());
     }
 
     Html makeHeading()
@@ -236,7 +223,7 @@ Http::Response ImgBrd::Impl::handleGetPage(const Http::Request &req, std::string
 
     if (pageNo < numPages) {
         return makeContent(200,
-            makePage(
+            makePage("Двач 0.1",
                 hMany()
                 << makeHeading()
                 << makePaginationPanel(pageNo, numPages)
@@ -247,7 +234,7 @@ Http::Response ImgBrd::Impl::handleGetPage(const Http::Request &req, std::string
         );
     } else {
         return makeContent(404,
-            makePage(
+            makePage("Двач 0.1",
                 hMany()
                 << makeHeading404()
                 << makePageLink(0, "На нулевую...")
@@ -264,7 +251,7 @@ Http::Response ImgBrd::Impl::handleGetPost(const Http::Request &req, std::string
         return Http::Response(200)
             .wHeader("content-type", "text/html")
             .wBody(
-                makePage(
+                makePage("Двач 0.1",
                     hTag("p")
                     << (hTag("h3") << hText(filename))
                     << (hTag("pre") << hText(*content))).dump());
