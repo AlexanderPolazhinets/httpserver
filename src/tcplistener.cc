@@ -11,29 +11,29 @@
 class AcceptedConnImpl
 {
 public:
-  AcceptedConnImpl(int sock)
-  {
-    zfill(&addr_);
-    addrLen_ = sizeof(addr_);
+    AcceptedConnImpl(int sock)
+    {
+        zfill(&addr_);
+        addrLen_ = sizeof(addr_);
 
-    fd_ = throwOnErr(accept(sock, (sockaddr *)&addr_, &addrLen_));
-  }
+        fd_ = throwOnErr(accept(sock, (sockaddr *)&addr_, &addrLen_));
+    }
 
-  ~AcceptedConnImpl()
-  {
-    throwOnErr(close(fd_));
-  }
+    ~AcceptedConnImpl()
+    {
+        throwOnErr(close(fd_));
+    }
 
-  int fd() const { return fd_; }
+    int fd() const { return fd_; }
 
 private:
-  int fd_;
-  sockaddr_in addr_;
-  socklen_t addrLen_;
+    int fd_;
+    sockaddr_in addr_;
+    socklen_t addrLen_;
 };
 
 AcceptedConn::AcceptedConn(int sock)
-  : impl_(new AcceptedConnImpl(sock))
+    : impl_(new AcceptedConnImpl(sock))
 {
 }
 
@@ -43,11 +43,11 @@ AcceptedConn::~AcceptedConn()
 
 int AcceptedConn::fd() const
 {
-  return impl_->fd();
+    return impl_->fd();
 }
 
 AcceptedConnShared::AcceptedConnShared(int sock)
-  : impl_(new AcceptedConnImpl(sock))
+    : impl_(new AcceptedConnImpl(sock))
 {
 }
 
@@ -57,43 +57,43 @@ AcceptedConnShared::~AcceptedConnShared()
 
 int AcceptedConnShared::fd() const
 {
-  return impl_->fd();
+    return impl_->fd();
 }
 
 class TcpListener::Impl
 {
 public:
-  Impl(int port)
-  {
-    zfill(&addr_);
-    addr_.sin_family = AF_INET;
-    addr_.sin_addr.s_addr = htonl(INADDR_ANY);
-    addr_.sin_port = htons(port);
+    Impl(int port)
+    {
+        zfill(&addr_);
+        addr_.sin_family = AF_INET;
+        addr_.sin_addr.s_addr = htonl(INADDR_ANY);
+        addr_.sin_port = htons(port);
 
-    sock_ = throwOnErr(socket(AF_INET, SOCK_STREAM, 0));
+        sock_ = throwOnErr(socket(AF_INET, SOCK_STREAM, 0));
 
-    throwOnErr(bind(sock_, (sockaddr *)&addr_, sizeof(addr_)));
+        throwOnErr(bind(sock_, (sockaddr *)&addr_, sizeof(addr_)));
 
-    throwOnErr(listen(sock_, 5));
-  }
+        throwOnErr(listen(sock_, 5));
+    }
 
-  AcceptedConn acceptConn() const
-  {
-    return AcceptedConn(sock_);
-  }
+    AcceptedConn acceptConn() const
+    {
+        return AcceptedConn(sock_);
+    }
 
-  AcceptedConnShared acceptConnShared() const
-  {
-    return AcceptedConnShared(sock_);
-  }
+    AcceptedConnShared acceptConnShared() const
+    {
+        return AcceptedConnShared(sock_);
+    }
 
 private:
-  int sock_;
-  sockaddr_in addr_;
+    int sock_;
+    sockaddr_in addr_;
 };
 
 TcpListener::TcpListener(int port)
-  : impl_(new Impl(port))
+    : impl_(new Impl(port))
 {
 }
 
@@ -103,10 +103,10 @@ TcpListener::~TcpListener()
 
 AcceptedConn TcpListener::acceptConn() const
 {
-  return impl_->acceptConn();
+    return impl_->acceptConn();
 }
 
 AcceptedConnShared TcpListener::acceptConnShared() const
 {
-  return impl_->acceptConnShared();
+    return impl_->acceptConnShared();
 }

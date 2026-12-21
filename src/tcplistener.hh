@@ -8,40 +8,40 @@ class AcceptedConnImpl;
 class AcceptedConn
 {
 public:
-  AcceptedConn(int sock);
+    AcceptedConn(int sock);
 
-  ~AcceptedConn();
+    ~AcceptedConn();
 
-  int fd() const;
+    int fd() const;
 
 private:
-  std::unique_ptr<AcceptedConnImpl> impl_;
+    std::unique_ptr<AcceptedConnImpl> impl_;
 };
 
 class AcceptedConnShared
 {
 public:
-  AcceptedConnShared(int sock);
+    AcceptedConnShared(int sock);
 
-  ~AcceptedConnShared();
+    ~AcceptedConnShared();
 
-  int fd() const;
+    int fd() const;
 
 private:
-  std::shared_ptr<AcceptedConnImpl> impl_;
+    std::shared_ptr<AcceptedConnImpl> impl_;
 };
 
 class TcpListener
 {
 public:
-  TcpListener(int port);
-  ~TcpListener();
+    TcpListener(int port);
+    ~TcpListener();
 
-  AcceptedConn acceptConn() const;
-  AcceptedConnShared acceptConnShared() const;
+    AcceptedConn acceptConn() const;
+    AcceptedConnShared acceptConnShared() const;
 
 private:
-  class Impl;
-  std::unique_ptr<Impl> impl_;
+    class Impl;
+    std::unique_ptr<Impl> impl_;
 };
 
