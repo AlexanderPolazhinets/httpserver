@@ -14,6 +14,7 @@ public:
     static void initSignalHandling();
 
 private:
+    void handleConn(int fd);
     std::optional<Http::Response> handleRequest(const Http::Request &req);
 
 private:

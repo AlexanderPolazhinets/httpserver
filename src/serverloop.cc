@@ -11,23 +11,36 @@ void ServerLoop::setHandler(Http::Method method, std::string uri, RequestHandler
 void ServerLoop::exec(int port, int numThreads)
 {
     auto listener = TcpListener(port);
-    auto taskpool = TaskPool(numThreads);
+    
+    if (numThreads > 0) {
+        auto taskpool = TaskPool(numThreads);
 
-    for (;;) {
-        taskpool.push([this, conn = listener.acceptConnShared()]{
-            Http::Request req;
-            try {
-                req.receive(conn.fd());
+        for (;;) {
+            taskpool.push([this, conn = listener.acceptConnShared()]{
+                handleConn(conn.fd());
+            });
+        }
+    } else {
+        for (;;) {
+            auto conn = listener.acceptConn();
+            handleConn(conn.fd());
+        }
+    }
+}
 
-                if (auto res = handleRequest(req)) {
-                    res->send(conn.fd());
-                } else {
-                    Http::Response(404).send(conn.fd());
-                }
-            } catch(...) {
-                Http::Response(500).send(conn.fd());
-            }
-        });
+void ServerLoop::handleConn(int fd)
+{
+    Http::Request req;
+    try {
+        req.receive(fd);
+
+        if (auto res = handleRequest(req)) {
+            res->send(fd);
+        } else {
+            Http::Response(404).send(fd);
+        }
+    } catch(...) {
+        Http::Response(500).send(fd);
     }
 }
 
