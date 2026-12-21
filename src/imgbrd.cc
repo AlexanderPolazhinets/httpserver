@@ -169,6 +169,7 @@ struct ImgBrd::Impl
 {
     ServerLoop serverLoop_;
     int port_ = 80;
+    int numThreads_ = 4;
     std::atomic<unsigned> numPosts_;
 
     void init(const Args &args);
@@ -187,6 +188,7 @@ struct ImgBrd::Impl
 void ImgBrd::Impl::init(const Args &args)
 {
     port_ = args.getIntO("port").value_or(80);
+    numThreads_ = args.getIntO("threads").value_or(4);
 
     numPosts_ = std::count_if(fs::directory_iterator("posts"),
                               fs::directory_iterator(),
@@ -206,7 +208,7 @@ void ImgBrd::Impl::init(const Args &args)
 
 void ImgBrd::Impl::exec()
 {
-    serverLoop_.exec(port_, 4);
+    serverLoop_.exec(port_, numThreads_);
 }
 
 void ImgBrd::Impl::setHandler(Http::Method method, std::string uri, Handler handler)
