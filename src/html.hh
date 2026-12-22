@@ -23,6 +23,8 @@ public:
     void setName(std::string name);
     void addAttr(std::string_view name, std::string_view value);
     void addChild(const Html &child);
+    void addRawChild(std::string_view raw);
+    void addTextChild(std::string_view text);
 
     void apply(const std::function<void(Html&)> &fn) {
         fn(*this);
@@ -44,12 +46,22 @@ public:
     CHAIN_METHOD_AUTO(wName, setName);
     CHAIN_METHOD_AUTO(wAttr, addAttr);
     CHAIN_METHOD_AUTO(wChild, addChild);
+    CHAIN_METHOD_AUTO(wRawChild, addRawChild);
+    CHAIN_METHOD_AUTO(wTextChild, addTextChild);
     CHAIN_METHOD_AUTO(wApply, apply);
     CHAIN_METHOD_AUTO(wApplyIf, applyIf);
     CHAIN_METHOD_AUTO(wSelfClose, selfClose);
     CHAIN_METHOD_AUTO(wNoClose, noClose);
 
+    struct RawChild { std::string_view src; };
+    void addRawChild(RawChild raw) { addRawChild(raw.src); }
+
+    struct TextChild { std::string_view src; };
+    void addTextChild(TextChild text) { addTextChild(text.src); }
+
     CHAIN_METHOD_FOR_TYPE_AUTO(operator<<, addChild, Html);
+    CHAIN_METHOD_FOR_TYPE_AUTO(operator<<, addRawChild, RawChild);
+    CHAIN_METHOD_FOR_TYPE_AUTO(operator<<, addTextChild, TextChild);
 
     CHAIN_METHOD_FOR_TYPE_AUTO(operator<<, apply, std::function<void(Html&)>);
 

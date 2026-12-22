@@ -49,28 +49,28 @@ namespace
 
         return
             hTag("p")
-            << (hTag("h3") << hText(filename))
+            << (hTag("h3") << hTextChild(filename))
             << (hTag("pre")
-                << hText(buf)
+                << hTextChild(buf)
                 << hIf(tooBig, [&](auto &h) {
-                    h << (hTag("a").wAttr("href", "/post/" + filename) << hText("MORE")); }));
+                    h << (hTag("a").wAttr("href", "/post/" + filename) << hTextChild("MORE")); }));
     }
 
     Html makeHeading()
     {
-        return hTag("h1") << hText("Добро пожаловать. Снова.");
+        return hTag("h1") << hTextChild("Добро пожаловать. Снова.");
     }
 
     Html makeHeading404()
     {
-        return hTag("h1") << hText("Страницы не существует :(");
+        return hTag("h1") << hTextChild("Страницы не существует :(");
     }
 
-    Html makePageLink(unsigned pageNo, std::string text)
+    Html makePageLink(unsigned pageNo, std::string_view text)
     {
         return
             hTag("a").wAttr("href", "/page/" + std::to_string(pageNo))
-            << hText(std::move(text));
+            << hTextChild(text);
     }
 
     Html makePageLink(unsigned pageNo)
@@ -85,7 +85,7 @@ namespace
             << (pageNo > 0
                 ? makePageLink(pageNo - 1, "<-пред ")
                 : hText("<-пред "))
-            << hText("|")
+            << hTextChild("|")
             << (pageNo + 1 < numPages
                 ? makePageLink(pageNo + 1, " след->")
                 : hText(" след->"))
@@ -97,13 +97,13 @@ namespace
                         unsigned pageFrom = pageNo > 4 ? pageNo - 3 : 1;
                         unsigned pageTo = std::min(pageNo + 3, numPages - 2);
                         if (pageFrom > 1) {
-                            h << hText("...");
+                            h << hTextChild("...");
                         }
                         for (auto no = pageFrom; no <= pageTo; ++no) {
                             h << makePageLink(no);
                         }
                         if (pageTo < numPages - 2) {
-                            h << hText("...");
+                            h << hTextChild("...");
                         }
                     }
                     h << makePageLink(numPages - 1);
@@ -136,7 +136,7 @@ namespace
                     .wAttr("rows", "6")
                     .wAttr("cols", "60"))
             << (hTag("p")
-                << (hTag("button") << hText("Отправить")));
+                << (hTag("button") << hTextChild("Отправить")));
     }
 
     Http::Response makeRedirect(std::string_view uri)
@@ -254,8 +254,8 @@ Http::Response ImgBrd::Impl::handleGetPost(const Http::Request &req, std::string
             .wBody(
                 makePage("Двач 0.1",
                     hTag("p")
-                    << (hTag("h3") << hText(filename))
-                    << (hTag("pre") << hText(*content))).dump());
+                    << (hTag("h3") << hTextChild(filename))
+                    << (hTag("pre") << hTextChild(*content))).dump());
     } else {
         return Http::Response(404);
     }

@@ -24,6 +24,16 @@ namespace html
         return Html().wRaw(std::move(raw));
     }
 
+    inline Html::TextChild hTextChild(std::string_view text)
+    {
+        return {text};
+    }
+
+    inline Html::RawChild hRawChild(std::string_view raw)
+    {
+        return {raw};
+    }
+
     inline Html::Attr hAttr(std::string name, std::string value)
     {
         return {std::move(name), std::move(value)};

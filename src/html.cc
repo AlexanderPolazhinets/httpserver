@@ -78,6 +78,21 @@ struct Html::Impl
         });
     }
 
+    void addRawChild(std::string_view raw)
+    {
+        countReserveAppend(children_, [&](auto &&out){
+            out << raw << '\n';
+        });
+    }
+
+    void addTextChild(std::string_view text)
+    {
+        countReserveAppend(children_, [&](auto &&out){
+            escapeStr(out, text);
+            out << '\n';
+        });
+    }
+
     Type type_ = Type::Many;
     TagType tagType_ = TagType::Pair;
 
@@ -143,6 +158,16 @@ void Html::addAttr(std::string_view name, std::string_view value)
 void Html::addChild(const Html &child)
 {
     impl_->addChild(*child.impl_);
+}
+
+void Html::addRawChild(std::string_view raw)
+{
+    impl_->addRawChild(raw);
+}
+
+void Html::addTextChild(std::string_view text)
+{
+    impl_->addTextChild(text);
 }
 
 void Html::selfClose()
