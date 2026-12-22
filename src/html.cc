@@ -37,24 +37,23 @@ struct Html::Impl
                     case TagType::Pair:
                         out << '>';
                         if (!children_.empty()) {
-                            out << '\n' << children_;
+                            out << children_;
                         }
-                        out << "</" << str_ << ">\n";
+                        out << "</" << str_ << '>';
                     break;
                     case TagType::SelfClose:
-                        out << "/>\n";
+                        out << "/>";
                     break;
                     case TagType::NoClose:
-                        out << ">\n";
+                        out << '>';
                     break;
                 }
             break;
             case Type::Text:
                 escapeStr(out, str_);
-                out << '\n';
             break;
             case Type::Raw:
-                out << str_ << '\n';
+                out << str_;
             break;
         }
     }
@@ -80,16 +79,13 @@ struct Html::Impl
 
     void addRawChild(std::string_view raw)
     {
-        countReserveAppend(children_, [&](auto &&out){
-            out << raw << '\n';
-        });
+        children_ += raw;
     }
 
     void addTextChild(std::string_view text)
     {
         countReserveAppend(children_, [&](auto &&out){
             escapeStr(out, text);
-            out << '\n';
         });
     }
 
