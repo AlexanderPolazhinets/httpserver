@@ -30,6 +30,21 @@ public:
         fn(*this);
     }
 
+    template<class T>
+    void applyArg(const std::function<void(Html&, T)> &fn, T arg) {
+        fn(*this, arg);
+    }
+    template<class T>
+    Html &wApplyArg(const std::function<void(Html&, T)> &fn, T arg) & {
+        fn(*this, arg);
+        return *this;
+    }
+    template<class T>
+    Html &&wApplyArg(const std::function<void(Html&, T)> &fn, T arg) && {
+        fn(*this, arg);
+        return std::move(*this);
+    }
+
     void selfClose();
     void noClose();
     void nop() {};
