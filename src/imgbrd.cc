@@ -231,7 +231,7 @@ Http::Response ImgBrd::Impl::handleGetPage(const Http::Request &req, std::string
                 << makePosts(pageNo, numPosts)
                 << makePaginationPanel(pageNo, numPages)
                 << makePostingForm()
-            ).dump()
+            ).getDump()
         );
     } else {
         return makeContent(404,
@@ -239,7 +239,7 @@ Http::Response ImgBrd::Impl::handleGetPage(const Http::Request &req, std::string
                 hMany()
                 << makeHeading404()
                 << makePageLink(0, "На нулевую...")
-            ).dump()
+            ).getDump()
         );
     }
 }
@@ -255,7 +255,7 @@ Http::Response ImgBrd::Impl::handleGetPost(const Http::Request &req, std::string
                 makePage("Двач 0.1",
                     hTag("p")
                     << (hTag("h3") << hTextChild(filename))
-                    << (hTag("pre") << hTextChild(*content))).dump());
+                    << (hTag("pre") << hTextChild(*content))).getDump());
     } else {
         return Http::Response(404);
     }

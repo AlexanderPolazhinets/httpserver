@@ -47,9 +47,9 @@ public:
 
     void selfClose();
     void noClose();
-    void nop() {};
 
-    std::string dump() const;
+    std::string getDump() const;
+    void dump(std::string &dst) const;
 
     CHAIN_METHOD_AUTO(wRaw, setRawHtml);
     CHAIN_METHOD_AUTO(wText, setText);
@@ -99,8 +99,13 @@ public:
 
     CHAIN_METHOD_FOR_TYPE_NO_ARG_AUTO(operator<<, selfClose, SelfClose);
     CHAIN_METHOD_FOR_TYPE_NO_ARG_AUTO(operator<<, noClose, NoClose);
-    CHAIN_METHOD_FOR_TYPE_NO_ARG_AUTO(operator<<, dump, Dump);
-    CHAIN_METHOD_FOR_TYPE_NO_ARG_AUTO(operator<<, nop, Nop);
+
+    struct Dump { std::string &dst; };
+    void dump(Dump dst) { dump(dst.dst); }
+    CHAIN_METHOD_FOR_TYPE_AUTO(operator<<, dump, Dump);
+
+    struct GetDump {};
+    std::string operator<<(GetDump) const { return getDump(); }
 
 private:
     struct Impl;

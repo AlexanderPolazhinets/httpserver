@@ -81,7 +81,7 @@ Http::Response BudgetServer::Impl::handleGet(const Http::Request &req, std::stri
                             if (auto name = std::string(entry.path().filename()); isValidFilename(name)) {
                                 h << (hTag("p")
                                     << hTag("a").wAttr("href", name).wTextChild(name)); } } } }
-            ).dump()
+            ).getDump()
         );
     }
 
@@ -116,7 +116,7 @@ Http::Response BudgetServer::Impl::handleGet(const Http::Request &req, std::stri
                     },
                     budget.lines()
                 )
-            ).dump()
+            ).getDump()
         );
     }
 

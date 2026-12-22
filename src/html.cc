@@ -176,14 +176,18 @@ void Html::noClose()
     impl_->tagType_ = Impl::TagType::NoClose;
 }
 
-std::string Html::dump() const
+std::string Html::getDump() const
 {
-    std::string res;
+    std::string ret;
+    dump(ret);
 
-    countReserveAppend(res, [&](auto &&out){
+    return ret;
+}
+
+void Html::dump(std::string &dst) const
+{
+    countReserveAppend(dst, [&](auto &&out){
         out << "<!DOCTYPE html>\n";
         impl_->dump(out);
     });
-
-    return res;
 }
