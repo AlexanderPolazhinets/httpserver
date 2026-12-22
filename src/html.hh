@@ -29,11 +29,6 @@ public:
     void apply(const std::function<void(Html&)> &fn) {
         fn(*this);
     }
-    void applyIf(bool cond, const std::function<void(Html&)> &fn) {
-        if (cond) {
-            fn(*this);
-        }
-    }
 
     void selfClose();
     void noClose();
@@ -49,9 +44,12 @@ public:
     CHAIN_METHOD_AUTO(wRawChild, addRawChild);
     CHAIN_METHOD_AUTO(wTextChild, addTextChild);
     CHAIN_METHOD_AUTO(wApply, apply);
-    CHAIN_METHOD_AUTO(wApplyIf, applyIf);
     CHAIN_METHOD_AUTO(wSelfClose, selfClose);
     CHAIN_METHOD_AUTO(wNoClose, noClose);
+
+    struct Attr { std::string_view name, value; };
+    void addAttr(Attr attr) { addAttr(attr.name, attr.value); }
+    CHAIN_METHOD_FOR_TYPE_AUTO(operator<<, addAttr, Attr);
 
     struct RawChild { std::string_view src; };
     void addRawChild(RawChild raw) { addRawChild(raw.src); }
@@ -65,17 +63,24 @@ public:
 
     CHAIN_METHOD_FOR_TYPE_AUTO(operator<<, apply, std::function<void(Html&)>);
 
-    struct ApplyIf { bool cond; const std::function<void(Html&)> &fn; };
-    void applyIf(ApplyIf condFn) { applyIf(condFn.cond, condFn.fn); }
-    CHAIN_METHOD_FOR_TYPE_AUTO(operator<<, applyIf, ApplyIf);
-
-    struct Attr { std::string name, value; };
-    void addAttr(Attr attr) { addAttr(attr.name, attr.value); }
-    CHAIN_METHOD_FOR_TYPE_AUTO(operator<<, addAttr, Attr);
-
-    struct RawHtml { std::string raw; };
-    void setRawHtml(RawHtml rawHtml) { setRawHtml(std::move(rawHtml.raw)); }
-    CHAIN_METHOD_FOR_TYPE_AUTO(operator<<, setRawHtml, RawHtml);
+    template<class T>
+    struct If { bool cond; T arg; };
+    template<class T>
+    Html &operator<<(If<T> ifArg) & {
+        if (ifArg.cond) {
+            return *this << ifArg.arg;
+        } else {
+            return *this;
+        }
+    }
+    template<class T>
+    Html &&operator<<(If<T> ifArg) && {
+        if (ifArg.cond) {
+            return std::move(*this << ifArg.arg);
+        } else {
+            return std::move(*this);
+        }
+    }
 
     CHAIN_METHOD_FOR_TYPE_NO_ARG_AUTO(operator<<, selfClose, SelfClose);
     CHAIN_METHOD_FOR_TYPE_NO_ARG_AUTO(operator<<, noClose, NoClose);

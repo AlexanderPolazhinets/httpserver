@@ -34,14 +34,15 @@ namespace html
         return {raw};
     }
 
-    inline Html::Attr hAttr(std::string name, std::string value)
+    inline Html::Attr hAttr(std::string_view name, std::string_view value)
     {
-        return {std::move(name), std::move(value)};
+        return {name, value};
     }
 
-    inline Html::ApplyIf hIf(bool cond, const std::function<void(Html&)> &fn)
+    template<class T>
+    Html::If<T> hIf(bool cond, T arg)
     {
-        return {cond, fn};
+        return {cond, arg};
     }
 
     inline Html::SelfClose hSelfClose() { return {}; }
