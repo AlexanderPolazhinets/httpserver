@@ -29,10 +29,11 @@ namespace
         {
             auto file = std::ifstream(path);
             file.read(buf.data(), buf.size());
-            if (file.gcount() < buf.size())
+            if (file.gcount() < buf.size()) {
                 buf.resize(file.gcount());
-            else
+            } else {
                 tooBig = file.seekg(0, std::ios::end).tellg() > buf.size();
+            }
         }
 
         if (tooBig) {
