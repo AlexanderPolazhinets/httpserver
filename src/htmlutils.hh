@@ -39,14 +39,21 @@ namespace html
         return {name, value};
     }
 
-    template<class T>
-    Html::If<T> hIf(bool cond, T arg)
+    template<class T, class E>
+    Html::IfElse<T, E> hIfElse(bool cond, T thenArg, E elseArg)
     {
-        return {cond, arg};
+        return {cond, std::move(thenArg), std::move(elseArg)};
+    }
+
+    template<class T>
+    Html::IfElse<T, Html::Nop> hIf(bool cond, T thenArg)
+    {
+        return {cond, std::move(thenArg), {}};
     }
 
     inline Html::SelfClose hSelfClose() { return {}; }
     inline Html::NoClose hNoClose() { return {}; }
+    inline Html::Nop hNop() { return {}; }
     inline Html::Dump hDump(std::string &dst) { return {dst}; }
     inline Html::GetDump hGetDump() { return {}; }
 }

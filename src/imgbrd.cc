@@ -82,13 +82,13 @@ namespace
     {
         return
             hTag("p")
-            << (pageNo > 0
-                ? makePageLink(pageNo - 1, "<-пред ")
-                : hText("<-пред "))
+            << hIfElse(pageNo > 0,
+                makePageLink(pageNo - 1, "<-пред "),
+                hTextChild("<-пред "))
             << hTextChild("|")
-            << (pageNo + 1 < numPages
-                ? makePageLink(pageNo + 1, " след->")
-                : hText(" след->"))
+            << hIfElse(pageNo + 1 < numPages,
+                makePageLink(pageNo + 1, " след->"),
+                hTextChild(" след->"))
             << hTag("br").wNoClose()
             << [&](auto &h) {
                 h << makePageLink(0);

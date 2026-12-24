@@ -47,6 +47,7 @@ public:
 
     void selfClose();
     void noClose();
+    void nop() {}
 
     std::string getDump() const;
     void dump(std::string &dst) const;
@@ -78,27 +79,29 @@ public:
 
     CHAIN_METHOD_FOR_TYPE_AUTO(operator<<, apply, std::function<void(Html&)>);
 
-    template<class T>
-    struct If { bool cond; T arg; };
-    template<class T>
-    Html &operator<<(If<T> ifArg) & {
-        if (ifArg.cond) {
-            return *this << ifArg.arg;
+    template<class T, class E>
+    struct IfElse { bool cond; T thenArg; E elseArg; };
+
+    template<class T, class E>
+    Html &operator<<(IfElse<T, E> ifElse) & {
+        if (ifElse.cond) {
+            return *this << std::move(ifElse.thenArg);
         } else {
-            return *this;
+            return *this << std::move(ifElse.elseArg);
         }
     }
-    template<class T>
-    Html &&operator<<(If<T> ifArg) && {
-        if (ifArg.cond) {
-            return std::move(*this << ifArg.arg);
+    template<class T, class E>
+    Html &&operator<<(IfElse<T, E> ifElse) && {
+        if (ifElse.cond) {
+            return std::move(*this << std::move(ifElse.thenArg));
         } else {
-            return std::move(*this);
+            return std::move(*this << std::move(ifElse.elseArg));
         }
     }
 
     CHAIN_METHOD_FOR_TYPE_NO_ARG_AUTO(operator<<, selfClose, SelfClose);
     CHAIN_METHOD_FOR_TYPE_NO_ARG_AUTO(operator<<, noClose, NoClose);
+    CHAIN_METHOD_FOR_TYPE_NO_ARG_AUTO(operator<<, nop, Nop);
 
     struct Dump { std::string &dst; };
     void dump(Dump dst) { dump(dst.dst); }
