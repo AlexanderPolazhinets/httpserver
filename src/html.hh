@@ -4,6 +4,8 @@
 #include <string>
 #include <memory>
 #include <functional>
+#include <optional>
+#include <variant>
 #include "common/classutils.hh"
 
 class Html : public EnableMoveGetter<Html>
@@ -47,7 +49,6 @@ public:
 
     void selfClose();
     void noClose();
-    void nop() {}
 
     std::string getDump() const;
     void dump(std::string &dst) const;
@@ -79,29 +80,42 @@ public:
 
     CHAIN_METHOD_FOR_TYPE_AUTO(operator<<, apply, std::function<void(Html&)>);
 
-    template<class T, class E>
-    struct IfElse { bool cond; T thenArg; E elseArg; };
-
-    template<class T, class E>
-    Html &operator<<(IfElse<T, E> ifElse) & {
-        if (ifElse.cond) {
-            return *this << std::move(ifElse.thenArg);
+    template<class T>
+    Html &operator<<(std::optional<T> o) & {
+        if (o) {
+            return *this << std::move(*o);
         } else {
-            return *this << std::move(ifElse.elseArg);
+            return *this;
         }
     }
-    template<class T, class E>
-    Html &&operator<<(IfElse<T, E> ifElse) && {
-        if (ifElse.cond) {
-            return std::move(*this << std::move(ifElse.thenArg));
+    template<class T>
+    Html &&operator<<(std::optional<T> o) && {
+        if (o) {
+            return std::move(*this << std::move(*o));
         } else {
-            return std::move(*this << std::move(ifElse.elseArg));
+            return std::move(*this);
+        }
+    }
+
+    template<class T1, class T2>
+    Html &operator<<(std::variant<T1, T2> v) & {
+        if (std::holds_alternative<T1>(v)) {
+            return *this << std::move(std::get<T1>(v));
+        } else {
+            return *this << std::move(std::get<T2>(v));
+        }
+    }
+    template<class T1, class T2>
+    Html &&operator<<(std::variant<T1, T2> v) && {
+        if (std::holds_alternative<T1>(v)) {
+            return std::move(*this << std::move(std::get<T1>(v)));
+        } else {
+            return std::move(*this << std::move(std::get<T2>(v)));
         }
     }
 
     CHAIN_METHOD_FOR_TYPE_NO_ARG_AUTO(operator<<, selfClose, SelfClose);
     CHAIN_METHOD_FOR_TYPE_NO_ARG_AUTO(operator<<, noClose, NoClose);
-    CHAIN_METHOD_FOR_TYPE_NO_ARG_AUTO(operator<<, nop, Nop);
 
     struct Dump { std::string &dst; };
     void dump(Dump dst) { dump(dst.dst); }

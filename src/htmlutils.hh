@@ -39,38 +39,45 @@ namespace html
         return {name, value};
     }
 
-    template<class T, class E>
-    Html::IfElse<T, E> hIfElse(bool cond, T thenArg, E elseArg)
+    template<class T>
+    std::optional<T> hIf(bool cond, T arg)
     {
-        return {cond, std::move(thenArg), std::move(elseArg)};
+        if (cond) {
+            return {std::move(arg)};
+        } else {
+            return {};
+        }
     }
 
-    template<class T>
-    Html::IfElse<T, Html::Nop> hIf(bool cond, T thenArg)
+    template<class T1, class T2>
+    std::variant<T1, T2> hIfElse(bool cond, T1 arg1, T2 arg2)
     {
-        return {cond, std::move(thenArg), {}};
+        if (cond) {
+            return {std::move(arg1)};
+        } else {
+            return {std::move(arg2)};
+        }
     }
 
     inline Html::SelfClose hSelfClose() { return {}; }
     inline Html::NoClose hNoClose() { return {}; }
-    inline Html::Nop hNop() { return {}; }
     inline Html::Dump hDump(std::string &dst) { return {dst}; }
     inline Html::GetDump hGetDump() { return {}; }
 }
 
-// Unlike `hIfElse`, doesn't always evaluate both arguments.
-// Only evaluates the one that will be used. Both types must be default constructible.
-#define H_IF_ELSE(_cond, a, b) (                                                \
-    (_cond)                                                                     \
-    ? Html::IfElse<decltype((a)), decltype((b))>{.cond = true, .thenArg = a}    \
-    : Html::IfElse<decltype((a)), decltype((b))>{.cond = false, .elseArg = b}   \
+// Unlike `hIf`, doesn't always evaluate the argument.
+// Only evaluates if `cond` is true.
+#define H_IF(cond, arg) (               \
+    (cond)                              \
+    ? std::optional<decltype((a))>{arg} \
+    : std::optional<decltype((a))>{}    \
 )
 
-// Unlike `hIf`, doesn't always evaluate the argument.
-// Only evaluates if `cond` is true. The type must be default constructible.
-#define H_IF(_cond, a) {                                                    \
-    (_cond)                                                                 \
-    ? Html::IfElse<decltype((a)), Html::Nop>{.cond = true, .thenArg = a}    \
-    : Html::IfElse<decltype((a)), Html::Nop>{.cond = false}                 \
-}
+// Unlike `hIfElse`, doesn't always evaluate both arguments.
+// Only evaluates the one that will be used.
+#define H_IF_ELSE(cond, arg1, arg2) (                           \
+    (cond)                                                      \
+    ? std::variant<decltype((arg1)), decltype((arg2))>{arg1}    \
+    : std::variant<decltype((arg1)), decltype((arg2))>{arg2}    \
+)
 
