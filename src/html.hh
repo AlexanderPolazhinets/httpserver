@@ -117,12 +117,18 @@ public:
     CHAIN_METHOD_FOR_TYPE_NO_ARG_AUTO(operator<<, selfClose, SelfClose);
     CHAIN_METHOD_FOR_TYPE_NO_ARG_AUTO(operator<<, noClose, NoClose);
 
-    struct Dump { std::string &dst; };
-    void dump(Dump dst) { dump(dst.dst); }
-    CHAIN_METHOD_FOR_TYPE_AUTO(operator<<, dump, Dump);
-
-    struct GetDump {};
-    std::string operator<<(GetDump) const { return getDump(); }
+    Html &operator>>(std::string &dst) & {
+        dump(dst);
+        return *this;
+    }
+    Html &&operator>>(std::string &dst) && {
+        dump(dst);
+        return std::move(*this);
+    }
+    const Html &operator>>(std::string &dst) const {
+        dump(dst);
+        return *this;
+    }
 
 private:
     struct Impl;

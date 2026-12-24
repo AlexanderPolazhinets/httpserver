@@ -61,8 +61,6 @@ namespace html
 
     inline Html::SelfClose hSelfClose() { return {}; }
     inline Html::NoClose hNoClose() { return {}; }
-    inline Html::Dump hDump(std::string &dst) { return {dst}; }
-    inline Html::GetDump hGetDump() { return {}; }
 }
 
 // Unlike `hIf`, doesn't always evaluate the argument.
